@@ -11,6 +11,7 @@ a `map` frame. Everything runs in the **odom** frame:
 | --- | --- |
 | `auto_robot_localization/config/ekf.yaml` | robot_localization EKF fuses wheel odometry (`/odom`, vx + yaw rate) and the IMU yaw rate (`/imu`). It publishes `odom -> base_link` and `/odometry/filtered`. |
 | `config/nav2_params.yaml` | Nav2 with **rolling-window** local (3 x 3 m) and global (8 x 8 m) costmaps in `odom`, no static layer. The obstacle layer is filled live from the ToF sensor (`/tof/scan`). NavFn (A*) plans, Regulated Pure Pursuit follows the path. |
+| `behavior_trees/*.xml` | The behaviour trees `bt_navigator` runs (copies of the Nav2 Jazzy defaults: replan at 1 Hz, recoveries = clear costmaps, spin, wait, back up). `navigation.launch.py` points `default_nav_to_pose_bt_xml` at them, so edits here take effect. |
 | `lane_mission` node | Turns the track into goals. It keeps a `NavigateToPose` goal 2.5 m ahead on the current lane centre and, in Task 2, switches lanes when the ToF sees an obstacle closer than 1.0 m. |
 
 Track in odom (origin = spawn pose, facing +x): right lane `y = 0`, left lane
