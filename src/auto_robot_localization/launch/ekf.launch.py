@@ -11,12 +11,12 @@ from launch_ros.actions import Node
 def generate_launch_description():
     pkg = get_package_share_directory('auto_robot_localization')
     use_sim_time = LaunchConfiguration('use_sim_time')
-    params_file = LaunchConfiguration('params_file')
+    params_file = LaunchConfiguration('ekf_params_file')
 
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         DeclareLaunchArgument(
-            'params_file',
+            'ekf_params_file',
             default_value=os.path.join(pkg, 'config', 'ekf.yaml')),
         Node(
             package='robot_localization',

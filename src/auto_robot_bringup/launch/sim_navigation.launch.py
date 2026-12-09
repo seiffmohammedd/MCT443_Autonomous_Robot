@@ -9,16 +9,19 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.actions import (DeclareLaunchArgument, GroupAction,
+                            IncludeLaunchDescription, TimerAction)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
 
 def include(package, launch_file, args):
+    # GroupAction scopes launch arguments: without it, an argument declared in
+    # one included file (e.g. a params file path) leaks into the next one.
     path = os.path.join(get_package_share_directory(package), 'launch', launch_file)
-    return IncludeLaunchDescription(PythonLaunchDescriptionSource(path),
-                                    launch_arguments=args.items())
+    return GroupAction([IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(path), launch_arguments=args.items())])
 
 
 def generate_launch_description():
