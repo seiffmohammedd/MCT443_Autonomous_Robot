@@ -26,9 +26,18 @@ def generate_launch_description():
     params_file = LaunchConfiguration('params_file')
     params = [params_file, {'use_sim_time': use_sim_time}]
 
+    # Our own copies of the behaviour trees (start: Nav2 Jazzy defaults).
+    bt_dir = os.path.join(pkg, 'behavior_trees')
+    bt_params = {
+        'default_nav_to_pose_bt_xml': os.path.join(
+            bt_dir, 'navigate_to_pose_w_replanning_and_recovery.xml'),
+        'default_nav_through_poses_bt_xml': os.path.join(
+            bt_dir, 'navigate_through_poses_w_replanning_and_recovery.xml'),
+    }
+
     nodes = [
         Node(package=package, executable=name, name=name, output='screen',
-             parameters=params)
+             parameters=params + ([bt_params] if name == 'bt_navigator' else []))
         for package, name in NAV2_NODES
     ]
     lifecycle = Node(
