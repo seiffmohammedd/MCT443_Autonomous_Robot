@@ -1,0 +1,151 @@
+<?xml version="1.0" ?>
+<sdf version="1.9">
+  <world name="lane_task_1">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <gravity>0 0 -9.8</gravity>
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <scene>
+      <ambient>0.65 0.65 0.65 1</ambient>
+      <background>0.84 0.89 0.92 1</background>
+    </scene>
+    <light name="sun" type="directional">
+      <pose>0 0 20 0 0 0</pose>
+      <cast_shadows>false</cast_shadows>
+      <intensity>1</intensity>
+      <direction>-0.25 0.15 -1</direction>
+      <diffuse>0.95 0.95 0.95 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+    </light>
+    <model name="ground">
+      <static>true</static>
+      <link name="ground_link">
+        <collision name="ground_collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>40 40</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="ground_visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>40 40</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.46 0.50 0.51 1</ambient>
+            <diffuse>0.46 0.50 0.51 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="task_1_road">
+      <static>true</static>
+      <link name="road_link">
+        <visual name="pavement_visual">
+          <pose>5 0 0.01 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>10.6 0.75 0.02</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.83 0.86 0.86 1</ambient>
+            <diffuse>0.83 0.86 0.86 1</diffuse>
+          </material>
+        </visual>
+        <collision name="pavement_collision">
+          <pose>5 0 0.01 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>10.6 0.75 0.02</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="black_tape_0_visual">
+          <pose>5 -0.2 0.0208 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>10 0.02 0.0016</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.014 0.015 0.019 1</ambient>
+            <diffuse>0.014 0.015 0.019 1</diffuse>
+          </material>
+        </visual>
+        <visual name="black_tape_1_visual">
+          <pose>5 0.2 0.0208 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>10 0.02 0.0016</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.014 0.015 0.019 1</ambient>
+            <diffuse>0.014 0.015 0.019 1</diffuse>
+          </material>
+        </visual>
+        <visual name="start_marker_0_visual">
+          <pose>0 -0.28 0.021 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.035 0.025 0.001</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.16 0.55 0.25 1</ambient>
+            <diffuse>0.16 0.55 0.25 1</diffuse>
+          </material>
+        </visual>
+        <visual name="start_marker_1_visual">
+          <pose>0 0.28 0.021 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.035 0.025 0.001</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.16 0.55 0.25 1</ambient>
+            <diffuse>0.16 0.55 0.25 1</diffuse>
+          </material>
+        </visual>
+        <visual name="finish_marker_0_visual">
+          <pose>10 -0.28 0.021 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.035 0.025 0.001</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.12 0.35 0.9 1</ambient>
+            <diffuse>0.12 0.35 0.9 1</diffuse>
+          </material>
+        </visual>
+        <visual name="finish_marker_1_visual">
+          <pose>10 0.28 0.021 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.035 0.025 0.001</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.12 0.35 0.9 1</ambient>
+            <diffuse>0.12 0.35 0.9 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

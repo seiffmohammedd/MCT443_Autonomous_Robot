@@ -1,0 +1,327 @@
+<?xml version="1.0" ?>
+<robot name="auto_robot">
+  <link name="base_link">
+    <inertial>
+      <origin xyz="-0.00229176338124803 -3.03438686894419E-05 0.00158077129647606" rpy="0 0 0"/>
+      <mass value="1.6561097767743"/>
+      <inertia ixx="0.00849553938524739" ixy="-8.63829117051025E-06" ixz="-4.95723056478159E-06" iyy="0.026739276883925" iyz="-1.39148365592578E-08" izz="0.0347882740094743"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://auto_robot_modelling/meshes/base_link.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+    <collision name="chassis_simple_collision">
+      <origin xyz="-0.003 0 -0.007" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.355 0.195 0.060"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="front_left_wheel">
+    <inertial>
+      <origin xyz="-2.282E-06 2.5564E-06 0.00074072" rpy="0 0 0"/>
+      <mass value="0.036264"/>
+      <inertia ixx="1.5417E-05" ixy="-2.4335E-10" ixz="9.7817E-10" iyy="1.5417E-05" iyz="-1.0958E-09" izz="2.5806E-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://auto_robot_modelling/meshes/front_left_wheel.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.75294 0.75294 0.75294 1"/>
+      </material>
+    </visual>
+    <collision name="tire_cylinder_collision">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.034" length="0.027"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="front_left_wheel_joint" type="continuous">
+    <origin xyz="0.1228 0.13492 -0.028916" rpy="1.5708 1.5708 0"/>
+    <parent link="base_link"/>
+    <child link="front_left_wheel"/>
+    <axis xyz="0 0 -1"/>
+  </joint>
+  <link name="front_right_wheel">
+    <inertial>
+      <origin xyz="3.17573421554362E-06 -1.28739276730738E-06 -0.000740722177921926" rpy="0 0 0"/>
+      <mass value="0.0362642192868358"/>
+      <inertia ixx="1.54176277879752E-05" ixy="-1.70558417201622E-10" ixz="1.3613095516787E-09" iyy="1.54172762504965E-05" iyz="-5.51815465938242E-10" izz="2.5806382988823E-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://auto_robot_modelling/meshes/front_right_wheel.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1"/>
+      </material>
+    </visual>
+    <collision name="tire_cylinder_collision">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.034" length="0.027"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="front_right_wheel_joint" type="continuous">
+    <origin xyz="0.1228 -0.13478 -0.028916" rpy="1.5708 1.5708 0"/>
+    <parent link="base_link"/>
+    <child link="front_right_wheel"/>
+    <axis xyz="0 0 -1"/>
+  </joint>
+  <link name="rear_left_wheel">
+    <inertial>
+      <origin xyz="1.22768764782011E-06 -3.19935764499235E-06 0.000740722177921899" rpy="0 0 0"/>
+      <mass value="0.0362642192868362"/>
+      <inertia ixx="1.54172699833812E-05" ixy="-1.63852718572883E-10" ixz="-5.26219192375283E-10" iyy="1.54176340549856E-05" iyz="1.37140745085411E-09" izz="2.58063829888232E-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://auto_robot_modelling/meshes/rear_left_wheel.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1"/>
+      </material>
+    </visual>
+    <collision name="tire_cylinder_collision">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.034" length="0.027"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="rear_left_wheel_joint" type="continuous">
+    <origin xyz="-0.1296 0.13452 -0.028916" rpy="1.5708 1.5708 0"/>
+    <parent link="base_link"/>
+    <child link="rear_left_wheel"/>
+    <axis xyz="0 0 -1"/>
+  </joint>
+  <link name="rear_right_wheel">
+    <inertial>
+      <origin xyz="2.60291591794304E-06 -2.22882174656658E-06 -0.000740722177921815" rpy="0 0 0"/>
+      <mass value="0.0362642192868362"/>
+      <inertia ixx="1.54174896959775E-05" ixy="-2.42004821261049E-10" ixz="1.115760219222E-09" iyy="1.54174143424356E-05" iyz="-9.55381160975446E-10" izz="2.5806382988823E-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://auto_robot_modelling/meshes/rear_right_wheel.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1"/>
+      </material>
+    </visual>
+    <collision name="tire_cylinder_collision">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.034" length="0.027"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="rear_right_wheel_joint" type="continuous">
+    <origin xyz="-0.1296 -0.13518 -0.028916" rpy="1.5708 1.5708 0"/>
+    <parent link="base_link"/>
+    <child link="rear_right_wheel"/>
+    <axis xyz="0 0 -1"/>
+  </joint>
+  <link name="camera_Link">
+    <inertial>
+      <origin xyz="-0.00466105184788732 9.99200722162641E-16 0.0279304443818371" rpy="0 0 0"/>
+      <mass value="0.0289285954108889"/>
+      <inertia ixx="6.18944487834987E-06" ixy="-1.17340429662566E-22" ixz="-1.32282607155351E-07" iyy="4.27450163276527E-06" iyz="-1.92080878781062E-23" izz="5.04039004983218E-06"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://auto_robot_modelling/meshes/camera_Link.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="camera_Link_joint" type="fixed">
+    <origin xyz="0.1503 0.0014536 0.027155" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="camera_Link"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+  <link name="tof_link">
+    <inertial>
+      <origin xyz="-0.00161638806279557 -0.000410050430521114 0.000593753673491668" rpy="0 0 0"/>
+      <mass value="0.000360098571356949"/>
+      <inertia ixx="5.90770051548695E-09" ixy="1.72716450133236E-16" ixz="3.14654695503057E-15" iyy="3.64657961987594E-09" iyz="-7.66023758396396E-11" izz="3.00276490500546E-09"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://auto_robot_modelling/meshes/tof_link.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="tof_link_joint" type="fixed">
+    <origin xyz="0.20469 0.0024073 -0.024674" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="tof_link"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+  <link name="imu_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.005"/>
+      <inertia ixx="2e-7" ixy="0" ixz="0" iyy="2e-7" iyz="0" izz="3e-7"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://auto_robot_modelling/meshes/imu_link.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="imu_link_joint" type="fixed">
+    <origin xyz="0.002866 0.039317 -0.010671" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <axis xyz="0 0 0"/>
+  </joint>
+  <link name="lane_camera_frame"/>
+  <joint name="lane_camera_frame_fixed" type="fixed">
+    <parent link="camera_Link"/>
+    <child link="lane_camera_frame"/>
+    <origin xyz="0.004 0 0.048" rpy="0 0.488692 0"/>
+  </joint>
+  <link name="lane_camera_optical_frame"/>
+  <joint name="lane_camera_optical_frame_fixed" type="fixed">
+    <parent link="lane_camera_frame"/>
+    <child link="lane_camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.570796327 0 -1.570796327"/>
+  </joint>
+  <link name="tof_sensor_frame"/>
+  <joint name="tof_sensor_frame_fixed" type="fixed">
+    <parent link="tof_link"/>
+    <child link="tof_sensor_frame"/>
+    <origin xyz="0.012 0 0" rpy="0 0 0"/>
+  </joint>
+  <gazebo reference="front_left_wheel">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+    <kp>1000000</kp>
+    <kd>20</kd>
+  </gazebo>
+  <gazebo reference="front_right_wheel">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+    <kp>1000000</kp>
+    <kd>20</kd>
+  </gazebo>
+  <gazebo reference="rear_left_wheel">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+    <kp>1000000</kp>
+    <kd>20</kd>
+  </gazebo>
+  <gazebo reference="rear_right_wheel">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+    <kp>1000000</kp>
+    <kd>20</kd>
+  </gazebo>
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>front_left_wheel_joint</left_joint>
+      <left_joint>rear_left_wheel_joint</left_joint>
+      <right_joint>front_right_wheel_joint</right_joint>
+      <right_joint>rear_right_wheel_joint</right_joint>
+      <wheel_separation>0.2697</wheel_separation>
+      <wheel_radius>0.034</wheel_radius>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/model/auto_robot/tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <odom_publish_frequency>30</odom_publish_frequency>
+      <max_linear_velocity>0.35</max_linear_velocity>
+      <max_angular_velocity>1.0</max_angular_velocity>
+      <max_linear_acceleration>0.6</max_linear_acceleration>
+      <max_angular_acceleration>1.8</max_angular_acceleration>
+    </plugin>
+  </gazebo>
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>/joint_states</topic>
+    </plugin>
+  </gazebo>
+  <gazebo reference="camera_Link">
+    <sensor name="lane_rgb_camera" type="camera">
+      <pose>0.004 0 0.048 0 0.488692 0</pose>
+      <always_on>true</always_on>
+      <update_rate>15</update_rate>
+      <topic>/camera/image_raw</topic>
+      <camera>
+        <horizontal_fov>1.74533</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>0.04</near>
+          <far>30</far>
+        </clip>
+        <camera_info_topic>/camera/camera_info</camera_info_topic>
+      </camera>
+    </sensor>
+  </gazebo>
+  <gazebo reference="imu_link">
+    <sensor name="mpu6050_imu" type="imu">
+      <always_on>true</always_on>
+      <update_rate>50</update_rate>
+      <topic>/imu</topic>
+    </sensor>
+  </gazebo>
+  <gazebo reference="tof_link">
+    <sensor name="vl53l0x_tof" type="gpu_lidar">
+      <pose>0.012 0 0 0 0 0</pose>
+      <always_on>true</always_on>
+      <update_rate>15</update_rate>
+      <topic>/tof/scan</topic>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>5</samples>
+            <resolution>1</resolution>
+            <min_angle>-0.20</min_angle>
+            <max_angle>0.20</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>1</samples>
+            <resolution>1</resolution>
+            <min_angle>0</min_angle>
+            <max_angle>0</max_angle>
+          </vertical>
+        </scan>
+        <range>
+          <min>0.04</min>
+          <max>2.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </lidar>
+    </sensor>
+  </gazebo>
+</robot>
