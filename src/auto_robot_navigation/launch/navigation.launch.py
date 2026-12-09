@@ -23,7 +23,7 @@ NAV2_NODES = [
 def generate_launch_description():
     pkg = get_package_share_directory('auto_robot_navigation')
     use_sim_time = LaunchConfiguration('use_sim_time')
-    params_file = LaunchConfiguration('params_file')
+    params_file = LaunchConfiguration('nav2_params_file')
     params = [params_file, {'use_sim_time': use_sim_time}]
 
     # Our own copies of the behaviour trees (start: Nav2 Jazzy defaults).
@@ -50,7 +50,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         DeclareLaunchArgument(
-            'params_file',
+            'nav2_params_file',
             default_value=os.path.join(pkg, 'config', 'nav2_params.yaml')),
         *nodes,
         lifecycle,
