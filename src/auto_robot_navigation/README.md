@@ -12,7 +12,7 @@ a `map` frame. Everything runs in the **odom** frame:
 | `auto_robot_localization/config/ekf.yaml` | robot_localization EKF fuses wheel odometry (`/odom`, vx + yaw rate) and the IMU yaw rate (`/imu`). It publishes `odom -> base_link` and `/odometry/filtered`. |
 | `config/nav2_params.yaml` | Nav2 with **rolling-window** local (3 x 3 m) and global (8 x 8 m) costmaps in `odom`, no static layer. The obstacle layer is filled live from the ToF sensor (`/tof/scan`). NavFn (A*) plans, Regulated Pure Pursuit follows the path. |
 | `behavior_trees/*.xml` | The behaviour trees `bt_navigator` runs (copies of the Nav2 Jazzy defaults: replan at 1 Hz, recoveries = clear costmaps, spin, wait, back up). `navigation.launch.py` points `default_nav_to_pose_bt_xml` at them, so edits here take effect. |
-| `lane_mission` node | Turns the track into goals. It keeps a `NavigateToPose` goal 2.5 m ahead on the current lane centre and, in Task 2, switches lanes when the ToF sees an obstacle closer than 1.0 m. |
+| `lane_mission` node | Turns the track into goals. It keeps a `NavigateToPose` goal 2.5 m ahead on the current lane centre and, in Task 2, switches lanes when perception reports `/obstacle/detected`. |
 
 Track in odom (origin = spawn pose, facing +x): right lane `y = 0`, left lane
 `y = +0.40`, finish at `x = 9.7`.
@@ -39,6 +39,25 @@ Pieces can be started on their own:
 Useful topics: `/navigation/current_lane`, `/plan`, `/local_costmap/costmap`,
 `/odometry/filtered`, `/cmd_vel`.
 
+## Perception topics used by the lane mission
+
+| Topic | Type expected | How it is used |
+| --- | --- | --- |
+| `/obstacle/detected` | `std_msgs/Bool` | **Lane-change trigger** (Task 2). When true, the target lane flips and a new goal is sent at once. Another switch is allowed only after 1.5 m. |
+| `/obstacle/distance` | `std_msgs/Float32` (m, inf = none) | Logged with each switch. A switch also needs a finite distance as a sanity check. |
+| `/lane/offset` | `std_msgs/Float32` (**m**, + = robot left of centre) | Shifts the lane-centre estimate in odom, so goals follow the real tape instead of drifting odometry. |
+| `/lane/heading_error` | `std_msgs/Float32` (rad, robot yaw - lane yaw) | Corrects the lane direction in odom, so goals stay on the tape if odometry yaw drifts. |
+| `/lane/detected` | `std_msgs/Bool` | Offset and heading are used only while this is true. |
+| `/lane/index` | `std_msgs/Int32` (0 = right, 1 = left) | Offset and heading are used only when perception sees the robot in the lane it is driving to, which shows the lane change has finished. It also logs a warning if the robot ends up in the wrong lane. |
+| `/lane/debug_image` | - | Not used (viewing only). |
+
+If `/obstacle/detected` is silent for 1 s, the node falls back to the raw
+ToF scan (`/tof/scan`) with the same 0.8 m trigger.
+
+If perception uses a different unit or sign, change the parameters instead of
+the code: `lane_offset_scale` (metres per unit, e.g. metres per pixel),
+`lane_offset_sign` and `heading_error_sign` (set to -1.0 to flip).
+
 ## Lane mission parameters
 
 | Parameter | Default | Meaning |
@@ -48,20 +67,14 @@ Useful topics: `/navigation/current_lane`, `/plan`, `/local_costmap/costmap`,
 | `start_lane` | right | Lane the robot is spawned in |
 | `track_length` | 9.7 | Distance from spawn to the finish line (m) |
 | `goal_lookahead` | 2.5 | How far ahead the rolling goal is placed (m) |
-| `obstacle_trigger_distance` | 1.0 | ToF range that triggers a lane change (m) |
-| `detection_count` | 3 | Consecutive scans needed (debounce) |
 | `min_switch_spacing` | 1.5 | Distance to drive before another switch is allowed (m) |
-| `lane_offset_topic` | /lane/lateral_offset | Optional camera correction, see below |
-
-### Camera lane correction (perception hook)
-
-Odometry alone drifts, and the spec needs camera-based lane keeping. If
-perception publishes `std_msgs/Float32` on `/lane/lateral_offset` with the
-robot's offset from the lane centre **in metres, positive = robot is left of
-centre**, the mission shifts its goals towards the lane the camera sees (low
-gain, clamped to +-0.15 m). The current `lane_debug.py` publishes pixels on
-`/lane/offset_px`, so it needs a pixel-to-metre conversion before it can feed
-this.
+| `perception_timeout` | 1.0 | Seconds before a perception topic counts as stale |
+| `obstacle_trigger_distance` | 0.8 | Raw ToF fallback trigger (m) |
+| `lane_offset_scale` / `lane_offset_sign` | 1.0 / 1.0 | Convert `/lane/offset` to metres, + = left |
+| `heading_error_sign` | 1.0 | Flip if perception uses lane yaw - robot yaw |
+| `lane_offset_gain` / `heading_gain` | 0.05 / 0.05 | How fast camera corrections are applied |
+| `lane_offset_max_correction` / `heading_max_correction` | 0.15 m / 0.10 rad | Limits on the corrections |
+| `*_topic` | see table above | Topic names |
 
 ## Hardware notes
 
