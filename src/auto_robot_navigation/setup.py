@@ -1,3 +1,6 @@
+from glob import glob
+import os
+
 from setuptools import find_packages, setup
 
 package_name = 'auto_robot_navigation'
@@ -10,12 +13,14 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        (os.path.join('share', package_name, 'config'), glob('config/*.yaml')),
+        (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='well',
     maintainer_email='wmm2helmy@gmail.com',
-    description='TODO: Package description',
+    description='Map-free Nav2 navigation and lane mission for the MCT443 robot',
     license='TODO: License declaration',
     extras_require={
         'test': [
@@ -24,6 +29,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'lane_mission = auto_robot_navigation.lane_mission:main',
         ],
     },
 )
