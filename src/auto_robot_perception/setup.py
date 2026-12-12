@@ -24,6 +24,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'lane_detection = auto_robot_perception.lane_detection_node:main',
+            'obstacle_detection = auto_robot_perception.obstacle_detection_node:main',
         ],
     },
 )

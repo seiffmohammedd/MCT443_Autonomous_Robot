@@ -1,0 +1,90 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Alpha: 0.5
+      Cell Size: 0.5
+      Class: rviz_default_plugins/Grid
+      Color: 160; 160; 164
+      Enabled: true
+      Name: Grid
+      Plane: XY
+      Plane Cell Count: 30
+      Reference Frame: <Fixed Frame>
+    - Alpha: 1
+      Class: rviz_default_plugins/RobotModel
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+      Enabled: true
+      Name: RobotModel
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Frame Timeout: 15
+      Marker Scale: 0.3
+      Name: TF
+      Show Arrows: true
+      Show Axes: true
+      Show Names: true
+    - Angle Tolerance: 0.05
+      Class: rviz_default_plugins/Odometry
+      Covariance:
+        Value: false
+      Enabled: true
+      Keep: 150
+      Name: Raw Wheel Odometry (/odom_raw)
+      Position Tolerance: 0.03
+      Shape:
+        Alpha: 0.8
+        Color: 255; 140; 0
+        Head Length: 0.05
+        Head Radius: 0.025
+        Shaft Length: 0.12
+        Shaft Radius: 0.012
+        Value: Arrow
+      Topic:
+        Value: /odom_raw
+    - Angle Tolerance: 0.05
+      Class: rviz_default_plugins/Odometry
+      Covariance:
+        Value: false
+      Enabled: true
+      Keep: 150
+      Name: EKF Filtered Odometry (/odometry/filtered)
+      Position Tolerance: 0.03
+      Shape:
+        Alpha: 1.0
+        Color: 0; 210; 90
+        Head Length: 0.06
+        Head Radius: 0.03
+        Shaft Length: 0.14
+        Shaft Radius: 0.015
+        Value: Arrow
+      Topic:
+        Value: /odometry/filtered
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: odom
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 2.2
+      Focal Point:
+        X: 0.5
+        Y: 0.0
+        Z: 0.0
+      Name: Current View
+      Pitch: 0.55
+      Target Frame: base_link
+      Yaw: 3.65
