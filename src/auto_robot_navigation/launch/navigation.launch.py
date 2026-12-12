@@ -52,6 +52,9 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'nav2_params_file',
             default_value=os.path.join(pkg, 'config', 'nav2_params.yaml')),
+        Node(package='auto_robot_navigation', executable='scan_frame_relay',
+             name='scan_frame_relay', output='screen',
+             parameters=[{'use_sim_time': use_sim_time}]),
         *nodes,
         lifecycle,
     ])

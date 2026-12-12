@@ -99,7 +99,7 @@ local_costmap:
         enabled: true
         observation_sources: tof
         tof:
-          topic: /tof/scan
+          topic: /tof/scan_nav   # /tof/scan re-stamped by scan_frame_relay
           data_type: "LaserScan"
           marking: true
           clearing: true
@@ -139,7 +139,7 @@ global_costmap:
         enabled: true
         observation_sources: tof
         tof:
-          topic: /tof/scan
+          topic: /tof/scan_nav   # /tof/scan re-stamped by scan_frame_relay
           data_type: "LaserScan"
           marking: true
           clearing: true

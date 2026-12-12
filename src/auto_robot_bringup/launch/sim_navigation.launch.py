@@ -1,7 +1,8 @@
 """Full map-free navigation stack in simulation.
 
-Starts Gazebo + robot (auto_robot_modelling), the EKF (auto_robot_localization),
-Nav2 and the lane mission (auto_robot_navigation).
+Starts Gazebo + robot (auto_robot_modelling), localization (wheel odometry,
+IMU processing and the EKF from auto_robot_localization), perception (lane and
+obstacle detection), Nav2 and the lane mission (auto_robot_navigation).
 
     ros2 launch auto_robot_bringup sim_navigation.launch.py task:=2
 """
@@ -14,6 +15,7 @@ from launch.actions import (DeclareLaunchArgument, GroupAction,
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
 
 
 def include(package, launch_file, args):
@@ -29,7 +31,14 @@ def generate_launch_description():
     sim_time = {'use_sim_time': 'true'}
 
     sim = include('auto_robot_modelling', 'simulation.launch.py', {'task': task})
-    ekf = include('auto_robot_localization', 'ekf.launch.py', sim_time)
+    localization = include('auto_robot_localization', 'localization.launch.py',
+                           {'ekf_backend': LaunchConfiguration('ekf_backend'),
+                            **sim_time})
+    perception = [
+        Node(package='auto_robot_perception', executable=name, name=name,
+             output='screen', parameters=[{'use_sim_time': True}])
+        for name in ('lane_detection', 'obstacle_detection')
+    ]
     nav = include('auto_robot_navigation', 'navigation.launch.py', sim_time)
     mission = include('auto_robot_navigation', 'lane_mission.launch.py',
                       {'task': task, **sim_time})
@@ -37,10 +46,13 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('task', default_value='2',
                               description='1=lane following, 2=lane switching'),
+        DeclareLaunchArgument('ekf_backend', default_value='custom',
+                              description="'custom' or 'robot_localization'"),
         DeclareLaunchArgument('start_mission', default_value='true',
                               description='false = start Nav2 only and send goals from RViz'),
         sim,
-        ekf,
+        localization,
+        *perception,
         # The robot is spawned ~5 s after Gazebo starts; give it time to settle.
         TimerAction(period=8.0, actions=[nav]),
         TimerAction(period=12.0, actions=[mission],
