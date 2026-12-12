@@ -9,7 +9,7 @@ How the perception topics are used (std_msgs types, names are parameters):
 * ``/obstacle/detected`` (Bool, from perception's obstacle_detection node,
   which filters the front ToF sensor): the lane-change trigger (Task 2). The
   lane flips once each time it goes from false to true, i.e. when a new
-  obstacle comes within the trigger distance (0.8 m). Staying true while the
+  obstacle comes within the trigger distance (1.5 m). Staying true while the
   same obstacle is still in view does not switch again.
 * ``/obstacle/distance`` (Float32, m, inf = nothing): logged with each switch,
   and a switch needs a finite distance as a sanity check.
@@ -26,7 +26,7 @@ How the perception topics are used (std_msgs types, names are parameters):
 * ``/lane/debug_image``: not used (viewing only).
 
 If ``/obstacle/detected`` goes quiet for ``perception_timeout`` seconds, the
-node falls back to the raw ToF scan (``/tof/scan``) with the same 0.8 m
+node falls back to the raw ToF scan (``/tof/scan``) with the same 1.5 m
 trigger, so it still works without the perception node.
 
 Published for debugging: ``/navigation/current_lane`` (std_msgs/String).
@@ -81,7 +81,7 @@ class LaneMission(Node):
         self.perception_timeout = p('perception_timeout', 1.0).value
 
         # Raw ToF fallback (used only when /obstacle/detected is silent).
-        self.trigger_dist = p('obstacle_trigger_distance', 0.8).value
+        self.trigger_dist = p('obstacle_trigger_distance', 1.5).value
         self.detection_count = p('detection_count', 3).value
 
         # Camera corrections. Sign/scale let us match perception's
