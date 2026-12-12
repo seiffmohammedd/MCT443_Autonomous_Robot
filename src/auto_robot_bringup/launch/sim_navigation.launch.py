@@ -47,6 +47,7 @@ def generate_launch_description():
                           'hysteresis': 0.10}]),
     ]
     nav = include('auto_robot_navigation', 'navigation.launch.py', sim_time)
+    rviz = include('auto_robot_navigation', 'rviz.launch.py', sim_time)
     mission = include('auto_robot_navigation', 'lane_mission.launch.py',
                       {'task': task, **sim_time})
 
@@ -55,6 +56,8 @@ def generate_launch_description():
                               description='1=lane following, 2=lane switching'),
         DeclareLaunchArgument('ekf_backend', default_value='custom',
                               description="'custom' or 'robot_localization'"),
+        DeclareLaunchArgument('rviz', default_value='true',
+                              description='Open RViz with costmaps and planned path'),
         DeclareLaunchArgument('start_mission', default_value='true',
                               description='false = start Nav2 only and send goals from RViz'),
         sim,
@@ -62,6 +65,8 @@ def generate_launch_description():
         *perception,
         # The robot is spawned ~5 s after Gazebo starts; give it time to settle.
         TimerAction(period=8.0, actions=[nav]),
+        TimerAction(period=8.0, actions=[rviz],
+                    condition=IfCondition(LaunchConfiguration('rviz'))),
         TimerAction(period=12.0, actions=[mission],
                     condition=IfCondition(LaunchConfiguration('start_mission'))),
     ])

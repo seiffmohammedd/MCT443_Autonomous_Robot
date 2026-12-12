@@ -37,6 +37,14 @@ Pieces can be started on their own:
 `ros2 launch auto_robot_navigation navigation.launch.py`,
 `ros2 launch auto_robot_navigation lane_mission.launch.py task:=2`.
 
+RViz opens with the sim (`rviz:=false` to skip), or on its own with
+`ros2 launch auto_robot_navigation rviz.launch.py`. The config
+(`rviz/navigation.rviz`, fixed frame `odom`, top-down view following the robot)
+shows the global costmap, local costmap, planned path (`/plan`, green), the
+path RPP is following (`/received_global_plan`, orange), the RPP lookahead
+point, the robot footprint, the ToF scan, EKF odometry and the robot model. Use
+the *2D Goal Pose* tool with `start_mission:=false` to send goals by hand.
+
 Useful topics: `/navigation/current_lane`, `/plan`, `/local_costmap/costmap`,
 `/odometry/filtered`, `/cmd_vel`.
 
