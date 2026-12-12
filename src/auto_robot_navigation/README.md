@@ -44,7 +44,7 @@ Useful topics: `/navigation/current_lane`, `/plan`, `/local_costmap/costmap`,
 
 | Topic | Type expected | How it is used |
 | --- | --- | --- |
-| `/obstacle/detected` | `std_msgs/Bool` | **Lane-change trigger** (Task 2). Published by perception's `obstacle_detection` node from the front ToF sensor. Each false-to-true change (a new obstacle within 0.8 m) flips the target lane once and sends a new goal at once. |
+| `/obstacle/detected` | `std_msgs/Bool` | **Lane-change trigger** (Task 2). Published by perception's `obstacle_detection` node from the front ToF sensor. Each false-to-true change (a new obstacle within 1.5 m) flips the target lane once and sends a new goal at once. |
 | `/obstacle/distance` | `std_msgs/Float32` (m, inf = none) | Logged with each switch. A switch also needs a finite distance as a sanity check. |
 | `/lane/offset` | `std_msgs/Float32` (**m**, + = robot left of centre) | Shifts the lane-centre estimate in odom, so goals follow the real tape instead of drifting odometry. |
 | `/lane/heading_error` | `std_msgs/Float32` (rad, robot yaw - lane yaw) | Corrects the lane direction in odom, so goals stay on the tape if odometry yaw drifts. |
@@ -53,7 +53,7 @@ Useful topics: `/navigation/current_lane`, `/plan`, `/local_costmap/costmap`,
 | `/lane/debug_image` | - | Not used (viewing only). |
 
 If `/obstacle/detected` is silent for 1 s, the node falls back to the raw
-ToF scan (`/tof/scan`) with the same 0.8 m trigger.
+ToF scan (`/tof/scan`) with the same 1.5 m trigger.
 
 If perception uses a different unit or sign, change the parameters instead of
 the code: `lane_offset_scale` (metres per unit, e.g. metres per pixel),
@@ -69,7 +69,7 @@ the code: `lane_offset_scale` (metres per unit, e.g. metres per pixel),
 | `track_length` | 9.7 | Distance from spawn to the finish line (m) |
 | `goal_lookahead` | 2.5 | How far ahead the rolling goal is placed (m) |
 | `perception_timeout` | 1.0 | Seconds before a perception topic counts as stale |
-| `obstacle_trigger_distance` | 0.8 | Raw ToF fallback trigger (m) |
+| `obstacle_trigger_distance` | 1.5 | Raw ToF fallback trigger (m) |
 | `lane_offset_scale` / `lane_offset_sign` | 1.0 / 1.0 | Convert `/lane/offset` to metres, + = left |
 | `heading_error_sign` | 1.0 | Flip if perception uses lane yaw - robot yaw |
 | `lane_offset_gain` / `heading_gain` | 0.05 / 0.05 | How fast camera corrections are applied |

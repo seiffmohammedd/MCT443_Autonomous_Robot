@@ -34,10 +34,17 @@ def generate_launch_description():
     localization = include('auto_robot_localization', 'localization.launch.py',
                            {'ekf_backend': LaunchConfiguration('ekf_backend'),
                             **sim_time})
+    # Obstacle trigger for the lane change: detect at 1.5 m, clear again
+    # beyond 1.6 m (hysteresis 0.1 m), inside the ToF's 2 m range.
     perception = [
-        Node(package='auto_robot_perception', executable=name, name=name,
-             output='screen', parameters=[{'use_sim_time': True}])
-        for name in ('lane_detection', 'obstacle_detection')
+        Node(package='auto_robot_perception', executable='lane_detection',
+             name='lane_detection', output='screen',
+             parameters=[{'use_sim_time': True}]),
+        Node(package='auto_robot_perception', executable='obstacle_detection',
+             name='obstacle_detection', output='screen',
+             parameters=[{'use_sim_time': True,
+                          'trigger_distance': 1.5,
+                          'hysteresis': 0.10}]),
     ]
     nav = include('auto_robot_navigation', 'navigation.launch.py', sim_time)
     mission = include('auto_robot_navigation', 'lane_mission.launch.py',
