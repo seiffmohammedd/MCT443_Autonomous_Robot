@@ -6,10 +6,11 @@ Pursuit) drives to the goals; this node decides *where* the goals are.
 
 How the perception topics are used (std_msgs types, names are parameters):
 
-* ``/obstacle/detected`` (Bool): the lane-change trigger (Task 2). When it is
-  true, the target lane flips to the other lane and a new goal is sent at
-  once. A switch is allowed only after ``min_switch_spacing`` metres since the
-  last one, so one obstacle never triggers two switches.
+* ``/obstacle/detected`` (Bool, from perception's obstacle_detection node,
+  which filters the front ToF sensor): the lane-change trigger (Task 2). The
+  lane flips once each time it goes from false to true, i.e. when a new
+  obstacle comes within the trigger distance (0.8 m). Staying true while the
+  same obstacle is still in view does not switch again.
 * ``/obstacle/distance`` (Float32, m, inf = nothing): logged with each switch,
   and a switch needs a finite distance as a sanity check.
 * ``/lane/offset`` (Float32): the robot's distance from the lane centre. It
@@ -77,7 +78,6 @@ class LaneMission(Node):
         self.track_length = p('track_length', 9.7).value
         self.goal_lookahead = p('goal_lookahead', 2.5).value
         self.goal_period = p('goal_period', 1.0).value
-        self.min_switch_spacing = p('min_switch_spacing', 1.5).value
         self.perception_timeout = p('perception_timeout', 1.0).value
 
         # Raw ToF fallback (used only when /obstacle/detected is silent).
@@ -136,6 +136,8 @@ class LaneMission(Node):
         self.lane_index = None
         self.lane_index_stamp = None
         self.scan_hits = 0
+        self.obstacle_active = False    # last /obstacle/detected value
+        self.scan_active = False        # raw ToF fallback latch
 
         self.nav = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         self.lane_pub = self.create_publisher(
@@ -197,7 +199,9 @@ class LaneMission(Node):
     def on_obstacle_detected(self, msg):
         """Switch lanes when perception reports an obstacle (Task 2)."""
         self.obstacle_stamp = self.now()
-        if not msg.data or self.task != 2:
+        rising = bool(msg.data) and not self.obstacle_active
+        self.obstacle_active = bool(msg.data)
+        if not rising or self.task != 2:
             return
         if not math.isfinite(self.obstacle_distance):
             self.get_logger().warn(
@@ -210,6 +214,7 @@ class LaneMission(Node):
         """Fallback trigger from the raw ToF scan if perception is silent."""
         if self.fresh(self.obstacle_stamp):
             self.scan_hits = 0
+            self.scan_active = False
             return
         valid = [r for r in msg.ranges
                  if math.isfinite(r) and msg.range_min <= r <= msg.range_max]
@@ -217,8 +222,12 @@ class LaneMission(Node):
             self.scan_hits += 1
         else:
             self.scan_hits = 0
-        if self.task == 2 and self.scan_hits >= self.detection_count:
-            self.try_switch_lane(min(valid), 'raw ToF fallback')
+            self.scan_active = False
+        # Switch once per obstacle: latch until the scan is clear again.
+        if self.scan_hits >= self.detection_count and not self.scan_active:
+            self.scan_active = True
+            if self.task == 2:
+                self.try_switch_lane(min(valid), 'raw ToF fallback')
 
     def on_lane_detected(self, msg):
         """Store whether the camera currently sees the lane."""
@@ -265,10 +274,8 @@ class LaneMission(Node):
 
     # ------------------------------------------------------------ logic
     def try_switch_lane(self, distance, source):
-        """Switch to the other lane if far enough past the last switch."""
+        """Switch to the other lane (called once per detected obstacle)."""
         if self.x is None or self.done:
-            return
-        if self.x - self.last_switch_x < self.min_switch_spacing:
             return
         new_lane = other_lane(self.lane)
         self.get_logger().info(
@@ -277,7 +284,6 @@ class LaneMission(Node):
         self.lane = new_lane
         self.last_switch_x = self.x
         self.switches += 1
-        self.scan_hits = 0
         self.final_goal_sent = False
         self.send_goal()
 
