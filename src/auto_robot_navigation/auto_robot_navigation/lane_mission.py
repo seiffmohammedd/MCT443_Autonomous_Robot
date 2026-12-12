@@ -18,7 +18,7 @@ How the perception topics are used (std_msgs types, names are parameters):
   lane. It corrects the lane direction in odom, so goals follow the real tape
   even if odometry yaw drifts.
 * ``/lane/detected`` (Bool): camera corrections are used only while it is true.
-* ``/lane/index`` (Int32, 0 = right, 1 = left): camera corrections are used
+* ``/lane/index`` (Int8, 0 = right, 1 = left): camera corrections are used
   only when perception sees the robot in the lane we are driving to. This is
   how the node knows a lane change has finished. If it never arrives, the node
   falls back to ignoring the camera for 1 m after a switch.
@@ -41,7 +41,7 @@ from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import Bool, Float32, Int32, String
+from std_msgs.msg import Bool, Float32, Int8, String
 
 RIGHT = 'right'
 LEFT = 'left'
@@ -145,7 +145,7 @@ class LaneMission(Node):
         sub(Bool, topic['obs_detected'], self.on_obstacle_detected, 10)
         sub(Float32, topic['obs_distance'], self.on_obstacle_distance, 10)
         sub(Bool, topic['lane_detected'], self.on_lane_detected, 10)
-        sub(Int32, topic['index'], self.on_lane_index, 10)
+        sub(Int8, topic['index'], self.on_lane_index, 10)
         sub(Float32, topic['offset'], self.on_offset, 10)
         sub(Float32, topic['heading'], self.on_heading_error, 10)
         sub(LaserScan, '/tof/scan', self.on_scan, qos_profile_sensor_data)

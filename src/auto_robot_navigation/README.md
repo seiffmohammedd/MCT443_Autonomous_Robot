@@ -9,9 +9,10 @@ a `map` frame. Everything runs in the **odom** frame:
 
 | Piece | What it does |
 | --- | --- |
-| `auto_robot_localization/config/ekf.yaml` | robot_localization EKF fuses wheel odometry (`/odom`, vx + yaw rate) and the IMU yaw rate (`/imu`). It publishes `odom -> base_link` and `/odometry/filtered`. |
-| `config/nav2_params.yaml` | Nav2 with **rolling-window** local (3 x 3 m) and global (8 x 8 m) costmaps in `odom`, no static layer. The obstacle layer is filled live from the ToF sensor (`/tof/scan`). NavFn (A*) plans, Regulated Pure Pursuit follows the path. |
+| `auto_robot_localization` (`localization.launch.py`) | The localization team's wheel odometry (`/odom_raw`), IMU processor (`/imu/data`) and EKF (custom by default, or `ekf_backend:=robot_localization`). It publishes `odom -> base_link` and `/odometry/filtered`, which is all Nav2 needs. |
+| `config/nav2_params.yaml` | Nav2 with **rolling-window** local (3 x 3 m) and global (8 x 8 m) costmaps in `odom`, no static layer. The obstacle layer is filled live from the ToF sensor (`/tof/scan_nav`, see `scan_frame_relay` below). NavFn (A*) plans, Regulated Pure Pursuit follows the path. |
 | `behavior_trees/*.xml` | The behaviour trees `bt_navigator` runs (copies of the Nav2 Jazzy defaults: replan at 1 Hz, recoveries = clear costmaps, spin, wait, back up). `navigation.launch.py` points `default_nav_to_pose_bt_xml` at them, so edits here take effect. |
+| `scan_frame_relay` node | Gazebo stamps `/tof/scan` with its own sensor frame name, which is not in TF, so the costmaps would drop it. This node republishes it on `/tof/scan_nav` with `frame_id: tof_sensor_frame`. |
 | `lane_mission` node | Turns the track into goals. It keeps a `NavigateToPose` goal 2.5 m ahead on the current lane centre and, in Task 2, switches lanes when perception reports `/obstacle/detected`. |
 
 Track in odom (origin = spawn pose, facing +x): right lane `y = 0`, left lane
@@ -32,7 +33,7 @@ ros2 launch auto_robot_bringup sim_navigation.launch.py start_mission:=false
 ```
 
 Pieces can be started on their own:
-`ros2 launch auto_robot_localization ekf.launch.py`,
+`ros2 launch auto_robot_localization localization.launch.py`,
 `ros2 launch auto_robot_navigation navigation.launch.py`,
 `ros2 launch auto_robot_navigation lane_mission.launch.py task:=2`.
 
@@ -48,7 +49,7 @@ Useful topics: `/navigation/current_lane`, `/plan`, `/local_costmap/costmap`,
 | `/lane/offset` | `std_msgs/Float32` (**m**, + = robot left of centre) | Shifts the lane-centre estimate in odom, so goals follow the real tape instead of drifting odometry. |
 | `/lane/heading_error` | `std_msgs/Float32` (rad, robot yaw - lane yaw) | Corrects the lane direction in odom, so goals stay on the tape if odometry yaw drifts. |
 | `/lane/detected` | `std_msgs/Bool` | Offset and heading are used only while this is true. |
-| `/lane/index` | `std_msgs/Int32` (0 = right, 1 = left) | Offset and heading are used only when perception sees the robot in the lane it is driving to, which shows the lane change has finished. It also logs a warning if the robot ends up in the wrong lane. |
+| `/lane/index` | `std_msgs/Int8` (0 = right, 1 = left) | Offset and heading are used only when perception sees the robot in the lane it is driving to, which shows the lane change has finished. It also logs a warning if the robot ends up in the wrong lane. |
 | `/lane/debug_image` | - | Not used (viewing only). |
 
 If `/obstacle/detected` is silent for 1 s, the node falls back to the raw
@@ -78,11 +79,11 @@ the code: `lane_offset_scale` (metres per unit, e.g. metres per pixel),
 
 ## Hardware notes
 
-* The encoder driver must publish `nav_msgs/Odometry` on `/odom` (frame `odom`,
-  child `base_link`) **without** broadcasting TF; the EKF owns that TF.
-* The IMU driver publishes `/imu` in frame `imu_link`; the ToF driver publishes
-  a `LaserScan` on `/tof/scan` in frame `tof_sensor_frame`.
-* Launch the same EKF and navigation files with `use_sim_time:=false`.
+* Localization (see `auto_robot_localization/README.md`) must provide
+  `odom -> base_link` and `/odometry/filtered`.
+* The ToF driver publishes a `LaserScan` on `/tof/scan`. `scan_frame_relay`
+  re-stamps it as `tof_sensor_frame` for the costmaps.
+* Launch localization and navigation with `use_sim_time:=false`.
 
 ## Tuning first
 
