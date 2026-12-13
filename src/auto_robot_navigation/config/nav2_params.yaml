@@ -125,7 +125,7 @@ global_costmap:
       global_frame: odom
       robot_base_frame: base_link
       rolling_window: true
-      # The lane mission node sends goals ~2.5 m ahead, so 8 x 8 m keeps
+      # The lane mission node sends goals ~1.2 m ahead, so 8 x 8 m keeps
       # every goal inside the window.
       width: 8
       height: 8

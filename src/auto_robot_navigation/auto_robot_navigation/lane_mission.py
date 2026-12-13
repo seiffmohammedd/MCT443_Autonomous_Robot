@@ -76,12 +76,16 @@ class LaneMission(Node):
         self.lane_width = p('lane_width', 0.40).value
         self.start_lane = p('start_lane', RIGHT).value
         self.track_length = p('track_length', 9.7).value
-        self.goal_lookahead = p('goal_lookahead', 2.5).value
+        # Rolling goal distance. The robot moves onto the lane centre along
+        # a straight line to this goal, so any sideways error shrinks only
+        # over roughly this distance: 1.2 m centres the robot about twice as
+        # fast as the old 2.5 m, which left it off-centre after a switch.
+        self.goal_lookahead = p('goal_lookahead', 1.2).value
         # During a lane change the goal is pinned this far ahead of where the
         # switch started, so the planner draws a short, steep diagonal that
-        # clears the obstacle instead of a shallow 2.5 m one.
+        # clears the obstacle instead of a shallow, sliding one.
         self.lane_change_distance = p('lane_change_distance', 1.0).value
-        self.goal_period = p('goal_period', 1.0).value
+        self.goal_period = p('goal_period', 0.5).value
         self.perception_timeout = p('perception_timeout', 1.0).value
 
         # Raw ToF fallback (used only when /obstacle/detected is silent).

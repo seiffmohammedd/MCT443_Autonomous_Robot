@@ -13,7 +13,7 @@ a `map` frame. Everything runs in the **odom** frame:
 | `config/nav2_params.yaml` | Nav2 with **rolling-window** local (3 x 3 m) and global (8 x 8 m) costmaps in `odom`, no static layer. The obstacle layer is filled live from the ToF sensor (`/tof/scan_nav`, see `scan_frame_relay` below). NavFn (A*) plans, Regulated Pure Pursuit follows the path. |
 | `behavior_trees/*.xml` | The behaviour trees `bt_navigator` runs (copies of the Nav2 Jazzy defaults: replan at 1 Hz, recoveries = clear costmaps, spin, wait, back up). `navigation.launch.py` points `default_nav_to_pose_bt_xml` at them, so edits here take effect. |
 | `scan_frame_relay` node | Gazebo stamps `/tof/scan` with its own sensor frame name, which is not in TF, so the costmaps would drop it. This node republishes it on `/tof/scan_nav` with `frame_id: tof_sensor_frame`. |
-| `lane_mission` node | Turns the track into goals. It keeps a `NavigateToPose` goal 2.5 m ahead on the current lane centre and, in Task 2, switches lanes when perception reports `/obstacle/detected`. |
+| `lane_mission` node | Turns the track into goals. It keeps a `NavigateToPose` goal 1.2 m ahead on the current lane centre (re-sent every 0.5 s) and, in Task 2, switches lanes when perception reports `/obstacle/detected`. |
 
 Track in odom (origin = spawn pose, facing +x): right lane `y = 0`, left lane
 `y = +0.40`, finish at `x = 9.7`.
@@ -75,7 +75,8 @@ the code: `lane_offset_scale` (metres per unit, e.g. metres per pixel),
 | `lane_width` | 0.40 | Distance between lane centres (m) |
 | `start_lane` | right | Lane the robot is spawned in |
 | `track_length` | 9.7 | Distance from spawn to the finish line (m) |
-| `goal_lookahead` | 2.5 | How far ahead the rolling goal is placed (m) |
+| `goal_lookahead` | 1.2 | How far ahead the rolling goal is placed (m). Shorter = re-centres faster after a lane change, but too short makes steering twitchy |
+| `goal_period` | 0.5 | How often the rolling goal is re-sent (s) |
 | `lane_change_distance` | 1.0 | During a lane change the goal is pinned this far ahead of where the switch started (m), giving a short, steep diagonal |
 | `perception_timeout` | 1.0 | Seconds before a perception topic counts as stale |
 | `obstacle_trigger_distance` | 1.5 | Raw ToF fallback trigger (m) |
