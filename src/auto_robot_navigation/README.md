@@ -76,6 +76,7 @@ the code: `lane_offset_scale` (metres per unit, e.g. metres per pixel),
 | `start_lane` | right | Lane the robot is spawned in |
 | `track_length` | 9.7 | Distance from spawn to the finish line (m) |
 | `goal_lookahead` | 2.5 | How far ahead the rolling goal is placed (m) |
+| `lane_change_distance` | 1.0 | During a lane change the goal is pinned this far ahead of where the switch started (m), giving a short, steep diagonal |
 | `perception_timeout` | 1.0 | Seconds before a perception topic counts as stale |
 | `obstacle_trigger_distance` | 1.5 | Raw ToF fallback trigger (m) |
 | `lane_offset_scale` / `lane_offset_sign` | 1.0 / 1.0 | Convert `/lane/offset` to metres, + = left |
