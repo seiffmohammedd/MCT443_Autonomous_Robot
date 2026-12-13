@@ -48,6 +48,11 @@ the *2D Goal Pose* tool with `start_mission:=false` to send goals by hand.
 Useful topics: `/navigation/current_lane`, `/plan`, `/local_costmap/costmap`,
 `/odometry/filtered`, `/cmd_vel`.
 
+To check lane centering, run `ros2 topic echo /lane/offset` (0 means the robot
+is on the lane centre). You can also use
+`ros2 run rqt_plot rqt_plot /lane/offset/data` to see it as a graph during the
+lane switches.
+
 ## Perception topics used by the lane mission
 
 | Topic | Type expected | How it is used |
