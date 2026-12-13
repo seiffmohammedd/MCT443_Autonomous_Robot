@@ -77,6 +77,10 @@ class LaneMission(Node):
         self.start_lane = p('start_lane', RIGHT).value
         self.track_length = p('track_length', 9.7).value
         self.goal_lookahead = p('goal_lookahead', 2.5).value
+        # During a lane change the goal is pinned this far ahead of where the
+        # switch started, so the planner draws a short, steep diagonal that
+        # clears the obstacle instead of a shallow 2.5 m one.
+        self.lane_change_distance = p('lane_change_distance', 1.0).value
         self.goal_period = p('goal_period', 1.0).value
         self.perception_timeout = p('perception_timeout', 1.0).value
 
@@ -124,6 +128,7 @@ class LaneMission(Node):
         self.y = None
         self.yaw = 0.0
         self.last_switch_x = -math.inf
+        self.lane_change_goal_x = None   # pinned goal x while changing lanes
         self.switches = 0
         self.final_goal_sent = False
         self.done = False
@@ -283,6 +288,8 @@ class LaneMission(Node):
             f'switching {self.lane} -> {new_lane} lane')
         self.lane = new_lane
         self.last_switch_x = self.x
+        self.lane_change_goal_x = min(self.x + self.lane_change_distance,
+                                      self.track_length)
         self.switches += 1
         self.final_goal_sent = False
         self.send_goal()
@@ -309,6 +316,11 @@ class LaneMission(Node):
                 'Waiting for Nav2 navigate_to_pose...', throttle_duration_sec=5.0)
             return
         goal_x = min(self.x + self.goal_lookahead, self.track_length)
+        if self.lane_change_goal_x is not None:
+            if self.x < self.lane_change_goal_x - 0.3:
+                goal_x = self.lane_change_goal_x
+            else:
+                self.lane_change_goal_x = None   # lane change done
         goal_y = self.lane_centre_y(goal_x)
         is_final = goal_x >= self.track_length
 
