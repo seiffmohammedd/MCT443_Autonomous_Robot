@@ -16,30 +16,44 @@ sensor, 1.5 m).
 
 ## Camera lane follower
 
-`auto_robot_navigation/lane_follower.py`, 20 Hz:
+`auto_robot_navigation/lane_follower.py`, 20 Hz.
 
-1. **Error to the lane centre** from perception: `e = /lane/offset` (m, + = robot
-   left of centre) and `psi = /lane/heading_error` (rad, + = robot turned left).
+**Why the camera does not steer the wheels directly.** The camera's numbers
+arrive late (image processing, smoothing, 15 Hz camera, about 0.2-0.3 s in
+total) and a little noisy. If the robot steers straight from late numbers it
+keeps correcting a mistake it already fixed, overshoots, and drives in an
+S-curve that never settles. So the work is split:
+
+* **Camera = where is the lane?** Each frame gives the lane direction
+  (`odom yaw - /lane/heading_error`) and the lane centre's sideways position
+  (`robot sideways position - /lane/offset`). The frame is compared with where
+  the robot was when the image was taken (`camera_delay` ago), not where it is
+  now. On a straight lane both values are constants, so they are averaged
+  (`centre_filter_time`, `heading_filter_time`). A frame that puts the lane
+  more than `camera_gate` away from the current estimate is ignored (a wrong
+  line, the box, the other lane), unless it stays like that for `relock_time`.
+* **Odometry = where is the robot on that lane?** `e` (sideways error) and
+  `psi` (heading error) are computed every tick from `/odometry/filtered`
+  (wheels + IMU), which is fast and smooth.
+
+Steps:
+
+1. **Follow:** keep `e = 0` on the lane centre found by the camera.
 2. **Steering (Stanley law):**
    `w = -k_heading * (psi + atan2(k_lateral * e, v + v_soft))`, limited to
    +-`max_angular_vel`. Speed is `cruise_speed`, reduced (down to `min_speed`)
    while turning hard.
-3. **Lane change (Task 2), on odometry:** when `/obstacle/detected` goes
-   false -> true, the robot drives a smooth S-curve one lane width (0.40 m)
-   sideways over `lane_change_distance` metres. The curve is fixed in a "lane
-   frame" taken at the moment of the switch: start point from odometry, lane
-   direction and sideways position from the camera. During the curve, `e` and
-   `psi` come from `/odometry/filtered`, and the camera is ignored, because
+3. **Lane change (Task 2):** when `/obstacle/detected` goes false -> true, the
+   target slides one lane width (0.40 m) sideways along a smooth S-curve over
+   `lane_change_distance` metres. Camera updates are paused meanwhile, because
    while crossing the middle tape it sees the old lane, the new lane or half of
-   each (and can lose the lane completely). When the curve ends the robot is on
-   the new lane's centre and goes back to camera following (step 1).
-4. **Lane lost:** if `/lane/detected` is false, the robot keeps the last known
-   lane direction (odometry yaw) at `lost_lane_speed`, and stops only after
+   each. At the end the target simply stays on the new lane's centre and the
+   camera starts refining it again. Nothing jumps at that moment, so the robot
+   does not swing after the switch.
+4. **Lane lost:** if `/lane/detected` is false, the robot keeps following the
+   last known lane on odometry at `lost_lane_speed`, and stops only after
    `lost_lane_timeout` seconds without a lane.
 5. **Finish:** it stops when odometry x reaches `track_length` (9.7 m).
-
-So the camera steers during normal lane following; odometry steers only
-during the short lane-change curve and while the lane is lost.
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
@@ -48,13 +62,18 @@ during the short lane-change curve and while the lane is lost.
 | `min_speed` | 0.12 | Lowest speed while turning hard (m/s) |
 | `max_angular_vel` | 1.0 | Turn-rate limit (rad/s) |
 | `k_heading` | 2.0 | Turn rate per radian of steering error. Higher = sharper, can wobble |
-| `k_lateral` | 2.5 | How strongly sideways error turns into steering. Higher = re-centres faster, can overshoot |
+| `k_lateral` | 1.0 | How strongly sideways error turns into steering. Higher = re-centres faster, can overshoot and weave |
 | `v_soft` | 0.1 | Keeps steering gentle at low speed (m/s) |
+| `camera_delay` | 0.25 | How old a camera frame is when it arrives (s) |
+| `centre_filter_time` | 0.5 | Averaging time for the lane centre from the camera (s) |
+| `heading_filter_time` | 2.0 | Averaging time for the lane direction from the camera (s) |
+| `camera_gate` | 0.12 | Ignore a camera frame that moves the lane more than this (m) |
+| `relock_time` | 1.0 | ...unless it keeps saying so for this long (s) |
 | `lane_change_distance` | 1.2 | Length of the lane-change S-curve (m) |
 | `lane_width` | 0.40 | Distance between lane centres (m) |
 | `start_lane` | 0 | 0 = right, 1 = left |
 | `track_length` | 9.7 | Stop when odometry x reaches this (m) |
-| `lost_lane_speed` / `lost_lane_timeout` | 0.15 / 3.0 | Speed while the lane is lost (holding heading), and how long before stopping (s) |
+| `lost_lane_speed` / `lost_lane_timeout` | 0.15 / 3.0 | Speed while the lane is lost (driving on odometry), and how long before stopping (s) |
 | `perception_timeout` | 0.5 | Seconds before `/lane/*` counts as stale |
 
 Debug topics: `/lane_follower/lateral_error` and `/lane_follower/heading_error`
@@ -146,6 +165,11 @@ Defaults as set in `lane_mission.py` (tuned in sim).
 | `track_length` | 9.7 | Distance from spawn to the finish line (m) |
 | `goal_lookahead` | 1.85 | How far ahead the rolling goal is placed (m). Shorter = re-centres faster after a lane change, but too short makes steering twitchy |
 | `goal_period` | 1 | How often the rolling goal is re-sent (s) |
+| `camera_delay` | 0.25 | How old a camera frame is when it arrives (s) |
+| `centre_filter_time` | 0.5 | Averaging time for the lane centre from the camera (s) |
+| `heading_filter_time` | 2.0 | Averaging time for the lane direction from the camera (s) |
+| `camera_gate` | 0.12 | Ignore a camera frame that moves the lane more than this (m) |
+| `relock_time` | 1.0 | ...unless it keeps saying so for this long (s) |
 | `lane_change_distance` | 1.2 | During a lane change the goal is pinned this far ahead of where the switch started (m), giving a short, steep diagonal |
 | `perception_timeout` | 1.0 | Seconds before a perception topic counts as stale |
 | `obstacle_trigger_distance` | 1.5 | Raw ToF fallback trigger (m) |
