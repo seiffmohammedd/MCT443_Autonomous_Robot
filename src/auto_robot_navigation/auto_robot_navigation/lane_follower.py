@@ -31,11 +31,12 @@ Phases:
 
 1. **follow:** keep ``e`` = 0 on the lane centre the camera found.
 2. **change (Task 2):** when ``/obstacle/detected`` goes false -> true, the
-   target slides one lane width sideways along a smooth S-curve over
-   ``lane_change_distance`` metres. Camera updates are paused (it sees half
-   of each lane while crossing the middle tape). At the end the target
-   simply stays on the new lane's centre and the camera takes over again;
-   there is no jump at the handover.
+   target moves one lane width sideways (the next lane's centre). No path
+   or timing is planned: the same steering law turns the robot towards it.
+   The camera keeps running; frames of the old lane (or half of each lane
+   while crossing the middle tape) are ignored by the gate, and the first
+   frame that shows the new lane confirms it. The change ends when the camera
+   sees the new lane and the robot is on its centre (``change_done_error``).
 3. **lost:** no lane seen: keep following the last known lane on odometry
    at ``lost_lane_speed``; stop after ``lost_lane_timeout`` seconds.
 
@@ -95,8 +96,9 @@ class LaneFollower(Node):
         self.camera_gate = p('camera_gate', 0.12).value      # m
         self.relock_time = p('relock_time', 1.0).value       # s
         self.camera_delay = p('camera_delay', 0.25).value    # s, image -> topic
-        # lane change
-        self.lane_change_distance = p('lane_change_distance', 1.2).value
+        # lane change: done when the camera sees the new lane and the robot
+        # is this close to its centre (m)
+        self.change_done_error = p('change_done_error', 0.03).value
         # lost lane
         self.lost_lane_speed = p('lost_lane_speed', 0.15).value
         self.lost_lane_timeout = p('lost_lane_timeout', 3.0).value
@@ -126,7 +128,7 @@ class LaneFollower(Node):
 
         # lane-change state
         self.lane = self.start_lane
-        self.change = None      # dict while a lane change is running
+        self.change = None      # {'seen': bool} while changing lanes
         self.done = False
 
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
@@ -196,8 +198,6 @@ class LaneFollower(Node):
         if not self.lane_detected or self.offset is None or self.x is None:
             return
         self.last_seen = now
-        if self.change is not None:
-            return   # crossing the middle tape: the camera is not trusted
         self.update_lane_estimate(dt)
 
     def update_lane_estimate(self, dt):
@@ -210,26 +210,17 @@ class LaneFollower(Node):
         yaw_meas = wrap(yaw - self.heading_error)
         if self.lane_yaw is None:
             self.lane_yaw = yaw_meas
-        else:
-            a = 1.0 - math.exp(-dt / max(self.heading_filter_time, 1e-3))
-            # Turn the lane line about the point beside the robot (not about
-            # the odom origin, metres behind), so the robot's sideways error
-            # does not jump when the direction is refined.
-            if self.centre is not None:
-                s_along = self.along()
-                px = s_along * math.cos(self.lane_yaw) - self.centre * math.sin(self.lane_yaw)
-                py = s_along * math.sin(self.lane_yaw) + self.centre * math.cos(self.lane_yaw)
-            self.lane_yaw = wrap(self.lane_yaw + a * wrap(yaw_meas - self.lane_yaw))
-            if self.centre is not None:
-                self.centre = self.lateral(px, py)
-
         centre_meas = self.lateral(x, y) - self.offset
         if self.centre is None:
             self.centre = centre_meas
             return
+
         if abs(centre_meas - self.centre) > self.camera_gate:
-            # Far from where the lane should be: probably a wrong line.
-            # Accept it only if it persists (the lane estimate was wrong).
+            # Not the lane we want: a wrong line, or (while switching) the
+            # old lane or half of each lane.
+            if self.change is not None:
+                return   # wait until the camera sees the new lane
+            # Following: accept it only if it persists (estimate was wrong).
             now = self.now()
             if self.reject_since is None:
                 self.reject_since = now
@@ -242,6 +233,22 @@ class LaneFollower(Node):
             self.reject_since = None
             return
         self.reject_since = None
+        if self.change is not None and not self.change['seen']:
+            self.change['seen'] = True
+            self.get_logger().info(
+                f'Camera sees the {LANE_NAME[self.lane]} lane')
+
+        # Lane direction. Turn the lane line about the point beside the
+        # robot (not about the odom origin, metres behind), so the robot's
+        # sideways error does not jump when the direction is refined.
+        a = 1.0 - math.exp(-dt / max(self.heading_filter_time, 1e-3))
+        s_along = self.along()
+        px = s_along * math.cos(self.lane_yaw) - self.centre * math.sin(self.lane_yaw)
+        py = s_along * math.sin(self.lane_yaw) + self.centre * math.cos(self.lane_yaw)
+        self.lane_yaw = wrap(self.lane_yaw + a * wrap(yaw_meas - self.lane_yaw))
+        self.centre = self.lateral(px, py)
+        # Lane centre.
+        centre_meas = self.lateral(x, y) - self.offset
         a = 1.0 - math.exp(-dt / max(self.centre_filter_time, 1e-3))
         self.centre += a * (centre_meas - self.centre)
 
@@ -258,14 +265,15 @@ class LaneFollower(Node):
         if self.change is not None:
             return   # already changing lanes
         new_lane = LEFT if self.lane == RIGHT else RIGHT
-        self.change = {
-            's0': self.along(),
-            'from': self.centre,
-            'shift': (new_lane - self.lane) * self.lane_width,   # + = left
-        }
+        # The target becomes the next lane's centre, one lane width over.
+        # No path is planned: the same steering law drives the robot there,
+        # and the camera confirms and refines the new lane once it sees it.
+        self.centre += (new_lane - self.lane) * self.lane_width   # + = left
+        self.change = {'seen': False}
+        self.reject_since = None
         self.get_logger().info(
             f'Obstacle {self.obstacle_distance:.2f} m ahead: changing to the '
-            f'{LANE_NAME[new_lane]} lane over {self.lane_change_distance:.2f} m')
+            f'{LANE_NAME[new_lane]} lane')
         self.lane = new_lane
 
     def on_odom(self, msg):
@@ -299,27 +307,6 @@ class LaneFollower(Node):
         self.e_pub.publish(Float32(data=float(e)))
         self.h_pub.publish(Float32(data=float(psi)))
 
-    def target(self):
-        """Return (target lateral, target slope) and finish a lane change."""
-        c = self.change
-        if c is None:
-            return self.centre, 0.0
-        s = (self.along() - c['s0']) / self.lane_change_distance
-        if s >= 1.0:
-            # Done: the new lane's centre is the target from now on and the
-            # camera refines it again. No jump, so no swing at the handover.
-            self.centre = c['from'] + c['shift']
-            self.change = None
-            self.reject_since = None
-            self.get_logger().info(
-                f'Lane change done, following the {LANE_NAME[self.lane]} lane')
-            return self.centre, 0.0
-        s = max(s, 0.0)
-        ref = c['from'] + c['shift'] * 0.5 * (1.0 - math.cos(math.pi * s))
-        slope = (c['shift'] * 0.5 * math.pi / self.lane_change_distance
-                 * math.sin(math.pi * s))
-        return ref, slope
-
     def control(self):
         """Compute and publish /cmd_vel."""
         self.lane_pub.publish(String(data=LANE_NAME[self.lane]))
@@ -337,12 +324,17 @@ class LaneFollower(Node):
                                    throttle_duration_sec=2.0)
             return
 
-        ref, slope = self.target()
-        e = self.lateral() - ref
-        psi = wrap(self.yaw - self.lane_yaw) - math.atan(slope)
+        e = self.lateral() - self.centre
+        psi = wrap(self.yaw - self.lane_yaw)
         if self.change is not None:
-            self.steer(e, psi, 'change')
-            return
+            if (self.change['seen'] and abs(e) < self.change_done_error
+                    and abs(psi) < 0.1):
+                self.change = None
+                self.get_logger().info(
+                    f'Lane change done, following the {LANE_NAME[self.lane]} lane')
+            else:
+                self.steer(e, psi, 'change')
+                return
         if self.camera_ok():
             self.steer(e, psi, 'follow')
             return

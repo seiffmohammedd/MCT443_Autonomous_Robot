@@ -44,12 +44,16 @@ Steps:
    +-`max_angular_vel`. Speed is `cruise_speed`, reduced (down to `min_speed`)
    while turning hard.
 3. **Lane change (Task 2):** when `/obstacle/detected` goes false -> true, the
-   target slides one lane width (0.40 m) sideways along a smooth S-curve over
-   `lane_change_distance` metres. Camera updates are paused meanwhile, because
-   while crossing the middle tape it sees the old lane, the new lane or half of
-   each. At the end the target simply stays on the new lane's centre and the
-   camera starts refining it again. Nothing jumps at that moment, so the robot
-   does not swing after the switch.
+   target moves one lane width (0.40 m) sideways, to the next lane's centre.
+   No path and no timing are planned: the same steering law turns the robot
+   towards the new target, so how it gets there depends only on where it is.
+   The camera keeps running the whole time. Frames that still show the old
+   lane, or half of each lane while crossing the middle tape, are more than
+   `camera_gate` away from the new target and are ignored; the first frame
+   that shows the new lane confirms it and refines its centre. The change ends
+   when the camera sees the new lane and the robot is within
+   `change_done_error` of its centre. Because the target never jumps when the
+   camera takes over, the robot does not swing after the switch.
 4. **Lane lost:** if `/lane/detected` is false, the robot keeps following the
    last known lane on odometry at `lost_lane_speed`, and stops only after
    `lost_lane_timeout` seconds without a lane.
@@ -69,7 +73,7 @@ Steps:
 | `heading_filter_time` | 2.0 | Averaging time for the lane direction from the camera (s) |
 | `camera_gate` | 0.12 | Ignore a camera frame that moves the lane more than this (m) |
 | `relock_time` | 1.0 | ...unless it keeps saying so for this long (s) |
-| `lane_change_distance` | 1.2 | Length of the lane-change S-curve (m) |
+| `change_done_error` | 0.03 | Lane change ends when the camera sees the new lane and the robot is this close to its centre (m) |
 | `lane_width` | 0.40 | Distance between lane centres (m) |
 | `start_lane` | 0 | 0 = right, 1 = left |
 | `track_length` | 9.7 | Stop when odometry x reaches this (m) |
