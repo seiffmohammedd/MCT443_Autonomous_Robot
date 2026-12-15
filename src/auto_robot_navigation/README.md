@@ -1,8 +1,65 @@
 # auto_robot_navigation
 
-Map-free Nav2 navigation and the lane mission for Task 1 and Task 2.
+Lane following and lane switching for Task 1 and Task 2, with two driving
+modes:
 
-## Why there is no map
+* **`mode:=camera` (default): camera lane follower.** The `lane_follower` node
+  steers directly from what the camera sees (`/lane/offset`,
+  `/lane/heading_error`) and publishes `/cmd_vel` itself. Nav2 is not started.
+  See [Camera lane follower](#camera-lane-follower).
+* **`mode:=nav2`: map-free Nav2.** The `lane_mission` node sends Nav2 goals on
+  the lane centre (from odometry) and the camera only fine-tunes them. Described
+  in the rest of this README.
+
+In both modes the lane change is triggered by `/obstacle/detected` (front ToF
+sensor, 1.5 m).
+
+## Camera lane follower
+
+`auto_robot_navigation/lane_follower.py`, 20 Hz:
+
+1. **Error to the lane centre** from perception: `e = /lane/offset` (m, + = robot
+   left of centre) and `psi = /lane/heading_error` (rad, + = robot turned left).
+2. **Steering (Stanley law):**
+   `w = -k_heading * (psi + atan2(k_lateral * e, v + v_soft))`, limited to
+   +-`max_angular_vel`. Speed is `cruise_speed`, reduced (down to `min_speed`)
+   while turning hard.
+3. **Lane change (Task 2):** when `/obstacle/detected` goes false -> true, the
+   reference line moves sideways by one lane width (0.40 m) along a smooth
+   S-curve over `lane_change_distance` metres of driving. The error becomes
+   `e = offset + (lane_index - start_lane_index) * 0.40 - shift`, because the
+   camera measures against the lane the robot is in (`/lane/index`) while the
+   robot crosses the middle tape. The S-curve's slope is subtracted from `psi`,
+   so the robot starts turning as soon as the change starts. When the curve is
+   done and `/lane/index` shows the new lane, it simply follows that lane.
+4. **Lane lost:** if `/lane/detected` is false, it drives straight at
+   `lost_lane_speed`, and stops after `lost_lane_timeout` seconds.
+5. **Finish:** it stops when odometry x reaches `track_length` (9.7 m).
+
+Odometry (`/odometry/filtered`) is only used to measure distance for the
+S-curve and the finish line, never for steering.
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `task` | 2 | 1 = no lane switching, 2 = switch on obstacles |
+| `cruise_speed` | 0.30 | Normal speed (m/s); Gazebo caps at 0.35 |
+| `min_speed` | 0.12 | Lowest speed while turning hard (m/s) |
+| `max_angular_vel` | 1.0 | Turn-rate limit (rad/s) |
+| `k_heading` | 2.0 | Turn rate per radian of steering error. Higher = sharper, can wobble |
+| `k_lateral` | 2.5 | How strongly sideways error turns into steering. Higher = re-centres faster, can overshoot |
+| `v_soft` | 0.1 | Keeps steering gentle at low speed (m/s) |
+| `lane_change_distance` | 1.2 | Length of the lane-change S-curve (m) |
+| `lane_width` | 0.40 | Distance between lane centres (m) |
+| `start_lane` | 0 | 0 = right, 1 = left |
+| `track_length` | 9.7 | Stop when odometry x reaches this (m) |
+| `lost_lane_speed` / `lost_lane_timeout` | 0.10 / 1.5 | Behaviour when the camera loses the lane |
+| `perception_timeout` | 0.5 | Seconds before `/lane/*` counts as stale |
+
+Debug topics: `/lane_follower/lateral_error` and `/lane_follower/heading_error`
+(the errors it is steering on), `/navigation/current_lane`. Plot them with
+`ros2 run rqt_plot rqt_plot /lane_follower/lateral_error/data`.
+
+## Nav2 mode: why there is no map
 
 The project does not give us a map, so nothing here uses `map_server`, AMCL or
 a `map` frame. Everything runs in the **odom** frame:
@@ -24,12 +81,13 @@ Track in odom (origin = spawn pose, facing +x): right lane `y = 0`, left lane
 sudo apt install ros-jazzy-navigation2 ros-jazzy-robot-localization
 colcon build --symlink-install && source install/setup.bash
 
-# Task 2: obstacles + lane switching
+# Camera lane follower (default)
 ros2 launch auto_robot_bringup sim_navigation.launch.py task:=2
-# Task 1: lane following only
 ros2 launch auto_robot_bringup sim_navigation.launch.py task:=1
+# Nav2 mode
+ros2 launch auto_robot_bringup sim_navigation.launch.py task:=2 mode:=nav2
 # Nav2 only, send goals yourself from RViz (fixed frame: odom)
-ros2 launch auto_robot_bringup sim_navigation.launch.py start_mission:=false
+ros2 launch auto_robot_bringup sim_navigation.launch.py mode:=nav2 start_mission:=false
 ```
 
 Pieces can be started on their own:
