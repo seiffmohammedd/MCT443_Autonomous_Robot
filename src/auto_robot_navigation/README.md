@@ -24,20 +24,22 @@ sensor, 1.5 m).
    `w = -k_heading * (psi + atan2(k_lateral * e, v + v_soft))`, limited to
    +-`max_angular_vel`. Speed is `cruise_speed`, reduced (down to `min_speed`)
    while turning hard.
-3. **Lane change (Task 2):** when `/obstacle/detected` goes false -> true, the
-   reference line moves sideways by one lane width (0.40 m) along a smooth
-   S-curve over `lane_change_distance` metres of driving. The error becomes
-   `e = offset + (lane_index - start_lane_index) * 0.40 - shift`, because the
-   camera measures against the lane the robot is in (`/lane/index`) while the
-   robot crosses the middle tape. The S-curve's slope is subtracted from `psi`,
-   so the robot starts turning as soon as the change starts. When the curve is
-   done and `/lane/index` shows the new lane, it simply follows that lane.
-4. **Lane lost:** if `/lane/detected` is false, it drives straight at
-   `lost_lane_speed`, and stops after `lost_lane_timeout` seconds.
+3. **Lane change (Task 2), on odometry:** when `/obstacle/detected` goes
+   false -> true, the robot drives a smooth S-curve one lane width (0.40 m)
+   sideways over `lane_change_distance` metres. The curve is fixed in a "lane
+   frame" taken at the moment of the switch: start point from odometry, lane
+   direction and sideways position from the camera. During the curve, `e` and
+   `psi` come from `/odometry/filtered`, and the camera is ignored, because
+   while crossing the middle tape it sees the old lane, the new lane or half of
+   each (and can lose the lane completely). When the curve ends the robot is on
+   the new lane's centre and goes back to camera following (step 1).
+4. **Lane lost:** if `/lane/detected` is false, the robot keeps the last known
+   lane direction (odometry yaw) at `lost_lane_speed`, and stops only after
+   `lost_lane_timeout` seconds without a lane.
 5. **Finish:** it stops when odometry x reaches `track_length` (9.7 m).
 
-Odometry (`/odometry/filtered`) is only used to measure distance for the
-S-curve and the finish line, never for steering.
+So the camera steers during normal lane following; odometry steers only
+during the short lane-change curve and while the lane is lost.
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
@@ -52,11 +54,12 @@ S-curve and the finish line, never for steering.
 | `lane_width` | 0.40 | Distance between lane centres (m) |
 | `start_lane` | 0 | 0 = right, 1 = left |
 | `track_length` | 9.7 | Stop when odometry x reaches this (m) |
-| `lost_lane_speed` / `lost_lane_timeout` | 0.10 / 1.5 | Behaviour when the camera loses the lane |
+| `lost_lane_speed` / `lost_lane_timeout` | 0.15 / 3.0 | Speed while the lane is lost (holding heading), and how long before stopping (s) |
 | `perception_timeout` | 0.5 | Seconds before `/lane/*` counts as stale |
 
 Debug topics: `/lane_follower/lateral_error` and `/lane_follower/heading_error`
-(the errors it is steering on), `/navigation/current_lane`. Plot them with
+(the errors it is steering on), `/lane_follower/phase` (follow / change / lost /
+stopped), `/navigation/current_lane`. Plot them with
 `ros2 run rqt_plot rqt_plot /lane_follower/lateral_error/data`.
 
 ## Nav2 mode: why there is no map
