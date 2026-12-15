@@ -32,6 +32,7 @@ setup(
     entry_points={
         'console_scripts': [
             'lane_mission = auto_robot_navigation.lane_mission:main',
+            'lane_follower = auto_robot_navigation.lane_follower:main',
             'scan_frame_relay = auto_robot_navigation.scan_frame_relay:main',
         ],
     },

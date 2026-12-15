@@ -2,7 +2,11 @@
 
 Starts Gazebo + robot (auto_robot_modelling), localization (wheel odometry,
 IMU processing and the EKF from auto_robot_localization), perception (lane and
-obstacle detection), Nav2 and the lane mission (auto_robot_navigation).
+obstacle detection) and the driving mode from auto_robot_navigation:
+
+* mode:=camera (default): the camera lane follower steers from /lane/offset
+  and /lane/heading_error and publishes /cmd_vel itself. No Nav2.
+* mode:=nav2: Nav2 + the lane mission (odometry goals on the lane centre).
 
     ros2 launch auto_robot_bringup sim_navigation.launch.py task:=2
 """
@@ -12,9 +16,9 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, GroupAction,
                             IncludeLaunchDescription, TimerAction)
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, LaunchConfigurationEquals
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
 
@@ -50,23 +54,34 @@ def generate_launch_description():
     rviz = include('auto_robot_navigation', 'rviz.launch.py', sim_time)
     mission = include('auto_robot_navigation', 'lane_mission.launch.py',
                       {'task': task, **sim_time})
+    follower = include('auto_robot_navigation', 'lane_follower.launch.py',
+                       {'task': task, **sim_time})
+    camera_mode = LaunchConfigurationEquals('mode', 'camera')
+    nav2_mode = LaunchConfigurationEquals('mode', 'nav2')
+    nav2_mission = IfCondition(PythonExpression([
+        "'", LaunchConfiguration('mode'), "' == 'nav2' and '",
+        LaunchConfiguration('start_mission'), "' == 'true'"]))
 
     return LaunchDescription([
         DeclareLaunchArgument('task', default_value='2',
                               description='1=lane following, 2=lane switching'),
+        DeclareLaunchArgument('mode', default_value='camera',
+                              description="'camera' = camera lane follower, "
+                                          "'nav2' = Nav2 + lane mission"),
         DeclareLaunchArgument('ekf_backend', default_value='custom',
                               description="'custom' or 'robot_localization'"),
         DeclareLaunchArgument('rviz', default_value='true',
                               description='Open RViz with costmaps and planned path'),
         DeclareLaunchArgument('start_mission', default_value='true',
-                              description='false = start Nav2 only and send goals from RViz'),
+                              description='mode:=nav2 only. false = Nav2 without the lane mission '
+                                          '(send goals from RViz)'),
         sim,
         localization,
         *perception,
         # The robot is spawned ~5 s after Gazebo starts; give it time to settle.
-        TimerAction(period=8.0, actions=[nav]),
+        TimerAction(period=8.0, actions=[nav], condition=nav2_mode),
         TimerAction(period=8.0, actions=[rviz],
                     condition=IfCondition(LaunchConfiguration('rviz'))),
-        TimerAction(period=12.0, actions=[mission],
-                    condition=IfCondition(LaunchConfiguration('start_mission'))),
+        TimerAction(period=12.0, actions=[mission], condition=nav2_mission),
+        TimerAction(period=10.0, actions=[follower], condition=camera_mode),
     ])
