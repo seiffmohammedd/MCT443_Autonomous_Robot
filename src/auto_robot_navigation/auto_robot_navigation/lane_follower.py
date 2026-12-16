@@ -1,7 +1,7 @@
 """Camera lane follower: steer from the lane the camera sees.
 
-This node drives the robot directly from perception. It publishes
-``/cmd_vel`` itself; Nav2 is not used in this mode.
+This node drives the robot directly from perception and publishes
+``/cmd_vel`` itself.
 
 Steering law (Stanley), every ``control_rate`` tick::
 

@@ -13,16 +13,13 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        (os.path.join('share', package_name, 'config'), glob('config/*.yaml')),
         (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py')),
-        (os.path.join('share', package_name, 'behavior_trees'), glob('behavior_trees/*.xml')),
-        (os.path.join('share', package_name, 'rviz'), glob('rviz/*.rviz')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='well',
     maintainer_email='wmm2helmy@gmail.com',
-    description='Map-free Nav2 navigation and lane mission for the MCT443 robot',
+    description='Camera lane follower with obstacle lane switching for the MCT443 robot',
     license='TODO: License declaration',
     extras_require={
         'test': [
@@ -31,9 +28,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'lane_mission = auto_robot_navigation.lane_mission:main',
             'lane_follower = auto_robot_navigation.lane_follower:main',
-            'scan_frame_relay = auto_robot_navigation.scan_frame_relay:main',
         ],
     },
 )
