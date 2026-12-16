@@ -88,7 +88,7 @@ class LaneFollower(Node):
         self.max_angular = p('max_angular_vel', 1.0).value   # rad/s
         # steering gains
         self.k_heading = p('k_heading', 2.0).value           # rad/s per rad
-        self.k_lateral = p('k_lateral', 1.0).value           # Stanley gain
+        self.k_lateral = p('k_lateral', 0.6).value           # Stanley gain
         self.v_soft = p('v_soft', 0.1).value                 # m/s, keeps atan soft
         # camera filtering
         self.centre_filter_time = p('centre_filter_time', 0.5).value    # s
@@ -302,7 +302,7 @@ class LaneFollower(Node):
         w = -self.k_heading * (psi + math.atan2(self.k_lateral * e, cruise + self.v_soft))
         w = max(-self.max_angular, min(self.max_angular, w))
         v = max(min(self.min_speed, cruise),
-                cruise * (1.0 - 0.6 * abs(w) / self.max_angular))
+                cruise * (1.0 - 0.1 * abs(w) / self.max_angular))
         self.publish_cmd(v, w, phase)
         self.e_pub.publish(Float32(data=float(e)))
         self.h_pub.publish(Float32(data=float(psi)))
