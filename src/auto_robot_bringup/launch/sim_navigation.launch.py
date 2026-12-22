@@ -13,6 +13,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, GroupAction,
                             IncludeLaunchDescription, TimerAction)
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -48,15 +49,20 @@ def generate_launch_description():
     ]
     follower = include('auto_robot_navigation', 'lane_follower.launch.py',
                        {'task': task, **sim_time})
+    rviz = include('auto_robot_navigation', 'rviz.launch.py', sim_time)
 
     return LaunchDescription([
         DeclareLaunchArgument('task', default_value='2',
                               description='1=lane following, 2=lane switching'),
         DeclareLaunchArgument('ekf_backend', default_value='custom',
                               description="'custom' or 'robot_localization'"),
+        DeclareLaunchArgument('rviz', default_value='true',
+                              description='Open RViz with the robot, lane and sensors'),
         sim,
         localization,
         *perception,
         # The robot is spawned ~5 s after Gazebo starts; give it time to settle.
         TimerAction(period=10.0, actions=[follower]),
+        TimerAction(period=8.0, actions=[rviz],
+                    condition=IfCondition(LaunchConfiguration('rviz'))),
     ])
