@@ -45,15 +45,21 @@ Distance driven and the finish line also come from odometry.
 Published for debugging: ``/navigation/current_lane`` (String),
 ``/lane_follower/lateral_error``, ``/lane_follower/heading_error`` (Float32)
 and ``/lane_follower/phase`` (String: follow / change / lost / stopped).
+
+Published for RViz (odom frame): ``/lane_follower/markers`` (MarkerArray:
+the tapes and the lane centre as the robot believes them to be, the
+obstacle the ToF sees and the current phase) and ``/lane_follower/path``
+(Path: where the robot has driven).
 """
 from collections import deque
 import math
 
-from geometry_msgs.msg import Twist
-from nav_msgs.msg import Odometry
+from geometry_msgs.msg import Point, PoseStamped, Twist
+from nav_msgs.msg import Odometry, Path
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import Bool, Float32, String
+from std_msgs.msg import Bool, ColorRGBA, Float32, String
+from visualization_msgs.msg import Marker, MarkerArray
 
 RIGHT, LEFT = 0, 1
 LANE_NAME = {RIGHT: 'right', LEFT: 'left'}
@@ -136,6 +142,12 @@ class LaneFollower(Node):
         self.phase_pub = self.create_publisher(String, '/lane_follower/phase', 10)
         self.e_pub = self.create_publisher(Float32, '/lane_follower/lateral_error', 10)
         self.h_pub = self.create_publisher(Float32, '/lane_follower/heading_error', 10)
+        self.marker_pub = self.create_publisher(MarkerArray, '/lane_follower/markers', 10)
+        self.path_pub = self.create_publisher(Path, '/lane_follower/path', 10)
+        self.path = Path()
+        self.path.header.frame_id = 'odom'
+        self.phase = 'stopped'
+        self.tick = 0
         sub = self.create_subscription
         sub(Float32, '/lane/offset', self.on_offset, 10)
         sub(Float32, '/lane/heading_error', self.on_heading, 10)
@@ -286,6 +298,14 @@ class LaneFollower(Node):
         self.x, self.y = x, y
         self.yaw = yaw_from_quaternion(msg.pose.pose.orientation)
         self.history.append((self.now(), x, y, self.yaw))
+        last = self.path.poses[-1].pose.position if self.path.poses else None
+        if last is None or math.hypot(x - last.x, y - last.y) > 0.05:
+            pose = PoseStamped()
+            pose.header = msg.header
+            pose.header.frame_id = 'odom'
+            pose.pose = msg.pose.pose
+            self.path.poses.append(pose)
+            del self.path.poses[:-2000]
 
     # ------------------------------------------------------------ control
     def publish_cmd(self, v, w, phase):
@@ -295,6 +315,7 @@ class LaneFollower(Node):
         cmd.angular.z = float(w)
         self.cmd_pub.publish(cmd)
         self.phase_pub.publish(String(data=phase))
+        self.phase = phase
 
     def steer(self, e, psi, phase, speed=None):
         """Apply the Stanley law and publish."""
@@ -307,8 +328,73 @@ class LaneFollower(Node):
         self.e_pub.publish(Float32(data=float(e)))
         self.h_pub.publish(Float32(data=float(psi)))
 
+    # ------------------------------------------------------------ RViz
+    def lane_line(self, lateral, s0, s1):
+        """Return two odom points on the lane-parallel line at ``lateral``."""
+        cy, sy = math.cos(self.lane_yaw), math.sin(self.lane_yaw)
+        return [Point(x=s * cy - lateral * sy, y=s * sy + lateral * cy, z=0.005)
+                for s in (s0, s1)]
+
+    def publish_markers(self):
+        """Draw what the robot believes: tapes, lane centre, obstacle, phase."""
+        stamp = self.get_clock().now().to_msg()
+        markers = MarkerArray()
+
+        def marker(mid, mtype, rgba, scale):
+            m = Marker()
+            m.header.frame_id = 'odom'
+            m.header.stamp = stamp
+            m.ns = 'lane_follower'
+            m.id = mid
+            m.type = mtype
+            m.action = Marker.ADD
+            m.pose.orientation.w = 1.0
+            m.scale.x, m.scale.y, m.scale.z = scale
+            m.color = ColorRGBA(r=rgba[0], g=rgba[1], b=rgba[2], a=rgba[3])
+            markers.markers.append(m)
+            return m
+
+        if self.centre is not None and self.x is not None:
+            s = self.along()
+            s0, s1 = s - 1.0, s + 3.0
+            w = self.lane_width
+            # Tapes of the two-lane track, placed around the lane we are in.
+            if self.task == 2:
+                side = [-0.5, 0.5, 1.5] if self.lane == RIGHT else [-1.5, -0.5, 0.5]
+            else:
+                side = [-0.5, 0.5]
+            tapes = marker(0, Marker.LINE_LIST, (0.1, 0.1, 0.1, 1.0), (0.02, 0.0, 0.0))
+            for k in side:
+                tapes.points += self.lane_line(self.centre + k * w, s0, s1)
+            centre = marker(1, Marker.LINE_STRIP, (0.0, 0.8, 0.0, 1.0), (0.01, 0.0, 0.0))
+            centre.points = self.lane_line(self.centre, s0, s1)
+
+        obstacle = marker(2, Marker.CUBE, (1.0, 0.3, 0.0, 0.8), (0.14, 0.15, 0.15))
+        if self.x is not None and math.isfinite(self.obstacle_distance):
+            d = self.obstacle_distance + 0.21 + 0.07   # ToF ahead of base_link + half box
+            obstacle.pose.position.x = self.x + d * math.cos(self.yaw)
+            obstacle.pose.position.y = self.y + d * math.sin(self.yaw)
+            obstacle.pose.position.z = 0.075
+            if not self.obstacle_active:
+                obstacle.color.a = 0.3
+        else:
+            obstacle.action = Marker.DELETE
+
+        text = marker(3, Marker.TEXT_VIEW_FACING, (1.0, 1.0, 1.0, 1.0), (0.0, 0.0, 0.08))
+        if self.x is not None:
+            text.pose.position.x, text.pose.position.y = self.x, self.y
+        text.pose.position.z = 0.3
+        text.text = f'{self.phase} | {LANE_NAME[self.lane]} lane'
+
+        self.marker_pub.publish(markers)
+        self.path.header.stamp = stamp
+        self.path_pub.publish(self.path)
+
     def control(self):
-        """Compute and publish /cmd_vel."""
+        """Compute and publish /cmd_vel, and the RViz view at 5 Hz."""
+        self.tick += 1
+        if self.tick % max(1, int(self.rate / 5)) == 0:
+            self.publish_markers()
         self.lane_pub.publish(String(data=LANE_NAME[self.lane]))
         if self.done:
             self.publish_cmd(0.0, 0.0, 'stopped')

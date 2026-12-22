@@ -11,6 +11,12 @@ running too (see auto_robot_navigation/README.md, "Run on the real robot"):
     /camera/image_raw, /camera/camera_info <- camera
                    (camera:=v4l2 or camera:=libcamera starts a driver here)
 
+It also starts robot_state_publisher (the URDF, so RViz can draw the robot
+and its wheels turn with /joint_states) and RViz, which shows the robot
+moving on odometry, the lane it believes it is in, the ToF scan and the
+bird's-eye view. On a headless Pi use rviz:=false and open RViz on a laptop:
+``ros2 launch auto_robot_navigation rviz.launch.py``.
+
     ros2 launch auto_robot_bringup hw_navigation.launch.py task:=2 camera:=v4l2
 """
 import os
@@ -19,7 +25,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, GroupAction,
                             IncludeLaunchDescription, TimerAction)
-from launch.conditions import LaunchConfigurationEquals
+from launch.conditions import IfCondition, LaunchConfigurationEquals
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -39,6 +45,16 @@ def num(name):
 
 def generate_launch_description():
     wall_time = {'use_sim_time': 'false'}
+
+    urdf = os.path.join(get_package_share_directory('auto_robot_modelling'),
+                        'urdf', 'auto_robot.urdf')
+    with open(urdf) as f:
+        robot_description = f.read()
+    robot_state = Node(package='robot_state_publisher', executable='robot_state_publisher',
+                       name='robot_state_publisher', output='screen',
+                       parameters=[{'robot_description': robot_description,
+                                    'use_sim_time': False}])
+    rviz = include('auto_robot_navigation', 'rviz.launch.py', wall_time)
 
     localization = include('auto_robot_localization', 'localization.launch.py',
                            {'ekf_backend': LaunchConfiguration('ekf_backend'),
@@ -84,6 +100,9 @@ def generate_launch_description():
                               description="'custom' or 'robot_localization'"),
         DeclareLaunchArgument('imu_topic', default_value='/imu',
                               description='Raw IMU topic from the ESP32 bridge'),
+        DeclareLaunchArgument('rviz', default_value='true',
+                              description='Open RViz here (false on a headless Pi; '
+                                          'run rviz.launch.py on a laptop instead)'),
         DeclareLaunchArgument('camera', default_value='none',
                               description="'none' (driver started elsewhere), "
                                           "'v4l2' (USB camera) or 'libcamera' (Pi camera)"),
@@ -99,8 +118,11 @@ def generate_launch_description():
         DeclareLaunchArgument('cam_pitch', default_value='0.489',
                               description='Camera tilt down from horizontal (rad)'),
         *cameras,
+        robot_state,
         localization,
         *perception,
         # Give drivers and the EKF a moment before the robot starts driving.
         TimerAction(period=3.0, actions=[follower]),
+        TimerAction(period=2.0, actions=[rviz],
+                    condition=IfCondition(LaunchConfiguration('rviz'))),
     ])
